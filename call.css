@@ -1,0 +1,40 @@
+/* ===== المكالمات الصوتية (شاشة الاتصال والرنين) ===== */
+.chat__call { display: grid; place-items: center; flex: none; width: 40px; height: 40px; margin-inline-start: auto; padding: 0; color: inherit; background: rgb(255 255 255 / .18); border: 0; border-radius: 50%; cursor: pointer; }
+.chat__call svg { width: 22px; height: 22px; }
+.chat__call:active { background: rgb(255 255 255 / .32); }
+.callstart { display: inline-flex; align-items: center; gap: .35rem; }
+.callstart svg { width: 16px; height: 16px; }
+
+.callui { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+  padding: max(3.5rem, env(safe-area-inset-top)) 1.5rem max(2.5rem, env(safe-area-inset-bottom)); color: #fff; text-align: center;
+  background: radial-gradient(120% 80% at 50% 0%, #3a2417 0%, #15110e 60%, #0c0a08 100%); }
+.callui[hidden] { display: none; }
+.callui__top { display: flex; flex-direction: column; align-items: center; gap: .6rem; width: 100%; }
+.callui__avatar { display: grid; place-items: center; width: 116px; height: 116px; margin-bottom: .8rem; font-size: 3rem; font-weight: 800; color: #fff; background: var(--neon, #dc4c00); border-radius: 50%; }
+.callui__avatar svg { width: 62px; height: 62px; }
+.callui__avatar.is-pulse { animation: callpulse 1.8s ease-out infinite; }
+@keyframes callpulse { 0% { box-shadow: 0 0 0 0 rgb(220 76 0 / .55); } 100% { box-shadow: 0 0 0 38px rgb(220 76 0 / 0); } }
+.callui h2 { margin: 0; max-width: 100%; font-size: 1.7rem; line-height: 1.3; color: #fff; overflow-wrap: anywhere; }
+.callui h2::before { content: none; }
+.callui__status { margin: 0; font-size: 1.1rem; color: rgb(255 255 255 / .75); font-variant-numeric: tabular-nums; }
+.callui__actions { display: flex; justify-content: center; gap: 1.8rem; width: 100%; }
+.callbtn { display: flex; flex-direction: column; align-items: center; gap: .5rem; min-width: 76px; padding: 0; font: inherit; font-size: .9rem; color: #fff; background: none; border: 0; cursor: pointer; }
+.callbtn svg { box-sizing: content-box; width: 30px; height: 30px; padding: 1.15rem; border-radius: 50%; background: rgb(255 255 255 / .16); }
+.callbtn--yes svg { background: #25b864; }
+.callbtn--no svg { background: #e5392c; }
+.callbtn--no svg { transform: rotate(0deg); }
+.callbtn--mute.is-on svg { color: #15110e; background: #fff; }
+.callbtn:active svg { filter: brightness(.85); }
+.callbtn:focus-visible { outline: 3px solid #fff; outline-offset: 6px; border-radius: 12px; }
+body.has-call { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .callui__avatar.is-pulse { animation: none; } }
+
+/* ===== رسالة الموقع بالشات ===== */
+.composer__btn--loc { color: var(--neon); background: #fff; border: 1px solid var(--line); }
+.composer.is-rec .composer__btn--loc { display: none; }
+.composer__btn--loc:disabled { opacity: .5; }
+.msg--loc { display: flex; align-items: center; gap: .6rem; width: min(80%, 16rem); padding: .5rem .65rem 1.4rem; }
+.loc__icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; color: #fff; background: var(--neon); border-radius: 50%; }
+.loc__icon svg { width: 24px; height: 24px; }
+.loc__main { display: flex; flex-direction: column; min-width: 0; }
+.loc__open { color: #1a6fd1; font-size: .9rem; }
