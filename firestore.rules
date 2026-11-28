@@ -1,0 +1,282 @@
+// الصق هذا المحتوى في Firebase Console > Firestore Database > Rules ثم اضغط Publish
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function staffPath() { return /databases/$(database)/documents/staff/$(request.auth.uid); }
+    function isStaff() { return request.auth != null && exists(staffPath()); }
+    function isAdmin() { return isStaff() && get(staffPath()).data.role == 'admin'; }
+    function isDriver() { return isStaff() && get(staffPath()).data.role == 'driver'; }
+
+    // صلاحيات الموظفين تُضاف يدوياً من Firebase Console فقط
+    match /staff/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /products/{id}   { allow read: if true; allow write: if isAdmin(); }
+    match /categories/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /settings/{id}   { allow read: if true; allow write: if isAdmin(); }
+
+    function validText(value, min, max) {
+      return value is string && value.size() >= min && value.size() <= max;
+    }
+
+    function validOrder(o) {
+      return o.keys().hasOnly(['number', 'createdAt', 'status', 'customer', 'fulfillment', 'timing', 'payment', 'items', 'subtotal', 'deliveryFee', 'total', 'uid', 'freeDelivery'])
+        && o.keys().hasAll(['number', 'createdAt', 'status', 'customer', 'fulfillment', 'timing', 'payment', 'items', 'subtotal', 'deliveryFee', 'total'])
+        && o.status == 'new'
+        && o.createdAt == request.time
+        && o.number is string && o.number.matches('^[0-9]{6}$')
+        && o.fulfillment in ['delivery', 'pickup']
+        && o.payment in ['cash', 'cliq']
+        && o.customer.keys().hasOnly(['name', 'phone', 'address', 'notes', 'location'])
+        && validText(o.customer.name, 2, 60)
+        && o.customer.phone is string && o.customer.phone.matches('^07[789][0-9]{7}$')
+        && validText(o.customer.address, 0, 300)
+        && validText(o.customer.notes, 0, 500)
+        && (o.customer.location == null
+            || (o.customer.location.lat is number && o.customer.location.lng is number))
+        && o.timing.type in ['now', 'later']
+        && (o.timing.at == null || o.timing.at is int)
+        && o.items is list && o.items.size() >= 1 && o.items.size() <= 60
+        && o.subtotal is int && o.subtotal > 0
+        && o.deliveryFee is int && o.deliveryFee >= 0
+        && (o.fulfillment == 'delivery' || o.deliveryFee == 0)
+        && o.total == o.subtotal + o.deliveryFee
+        && (!('uid' in o) || o.uid == request.auth.uid)
+        && (!('freeDelivery' in o) || (o.freeDelivery == true && o.fulfillment == 'delivery' && o.deliveryFee == 0))
+        // توصيل بأجرة صفر: مسموح فقط لأول طلب للحساب (مع علامة firstOrders في نفس الدفعة) أو إن كانت الأجرة صفراً في الإعدادات
+        && (o.fulfillment == 'pickup' || o.deliveryFee > 0 || firstFreeOk(o) || zeroFeeSetting());
+    }
+
+    function firstFreeOk(o) {
+      return o.get('freeDelivery', false) == true
+        && o.get('uid', '') == request.auth.uid
+        && !exists(/databases/$(database)/documents/firstOrders/$(request.auth.uid))
+        && existsAfter(/databases/$(database)/documents/firstOrders/$(request.auth.uid));
+    }
+
+    function zeroFeeSetting() {
+      return exists(/databases/$(database)/documents/settings/store)
+        && get(/databases/$(database)/documents/settings/store).data.get('deliveryFeeFils', 250) == 0;
+    }
+
+    // علامة «استُخدم التوصيل المجاني»: تُنشأ مرة واحدة لكل حساب (لا تعديل ولا حذف)، ويقرؤها صاحبها والمدير
+    match /firstOrders/{uid} {
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['orderId', 'createdAt'])
+        && validText(request.resource.data.orderId, 1, 60)
+        && request.resource.data.createdAt == request.time;
+      allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow list, update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // المندوب يغيّر الحالة فقط: جديد -> مقبول أو ملغي (رفض)، ثم مقبول -> في الطريق -> مكتمل
+    function driverStep() {
+      return resource.data.fulfillment == 'delivery'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && ((resource.data.status == 'new' && request.resource.data.status in ['accepted', 'cancelled'])
+            || (resource.data.status == 'accepted' && request.resource.data.status == 'delivering')
+            || (resource.data.status == 'delivering' && request.resource.data.status == 'done'));
+    }
+
+    // حسابات الزبائن: كل زبون يكتب سجله مرة واحدة ويقرأ سجله فقط؛ المدير يقرأ الكل.
+    // كلمات السر لا تُحفظ هنا أبداً، بل في Firebase Authentication مشفّرة.
+    match /customers/{uid} {
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['identifier', 'kind', 'createdAt'])
+        && validText(request.resource.data.identifier, 5, 120)
+        && request.resource.data.kind in ['phone', 'email'];
+      allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    // صور تحويل CliQ: يرفعها الزبون المسجّل مرة واحدة لكل طلب CliQ فعّال، ويقرؤها الموظفون فقط
+    match /receipts/{orderId} {
+      allow create, update: if request.auth != null
+        && exists(/databases/$(database)/documents/orders/$(orderId))
+        && get(/databases/$(database)/documents/orders/$(orderId)).data.payment == 'cliq'
+        && get(/databases/$(database)/documents/orders/$(orderId)).data.status in ['new', 'accepted', 'delivering']
+        && get(/databases/$(database)/documents/orders/$(orderId)).data.get('hasReceipt', false) == false
+        && request.resource.data.keys().hasOnly(['image', 'createdAt'])
+        && request.resource.data.image is string
+        && request.resource.data.image.size() > 100 && request.resource.data.image.size() < 400000;
+      allow get: if isStaff();
+      allow list: if false;
+      allow delete: if isAdmin();
+    }
+
+    // الزبون يضع علامة hasReceipt فقط على طلب CliQ الخاص به (لا يغيّر شيئاً آخر)
+    function customerReceiptFlag() {
+      return request.auth != null
+        && resource.data.payment == 'cliq'
+        && resource.data.get('hasReceipt', false) == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hasReceipt'])
+        && request.resource.data.hasReceipt == true;
+    }
+
+    // طلبات «ضيفها» لمنتج غير متوفر: أي زائر يرسل (إنشاء فقط)، والمدير وحده يقرأ ويحذف
+    match /productRequests/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['productId', 'name', 'unit', 'createdAt'])
+        && validText(request.resource.data.productId, 1, 60)
+        && validText(request.resource.data.name, 1, 80)
+        && validText(request.resource.data.unit, 0, 40)
+        && request.resource.data.createdAt == request.time;
+      allow get, list: if isAdmin();
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // الشات: كل زبون له محادثة واحدة باسم uid حسابه (chats/{uid}) ورسائلها تحتها. المدير يقرأ ويرد على الكل.
+    // الزبون لا يستطيع قراءة محادثة غيره، والمعرّف (identifier) يجب أن يطابق بريد حسابه فلا يمكن انتحال رقم غيره.
+    function chatChanged() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    match /chats/{uid} {
+      allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'identifier', 'lastMessage', 'lastAt', 'lastFrom', 'adminUnread', 'userUnread', 'createdAt'])
+        && request.resource.data.keys().hasAll(['name', 'identifier', 'lastMessage', 'lastAt', 'lastFrom', 'adminUnread', 'userUnread', 'createdAt'])
+        && validText(request.resource.data.name, 0, 60)
+        && validText(request.resource.data.identifier, 3, 120)
+        && (request.auth.token.get('email', '') == request.resource.data.identifier
+            || request.auth.token.get('email', '') == request.resource.data.identifier + '@phone.dukkan-alkhal.com')
+        && validText(request.resource.data.lastMessage, 1, 200)
+        && request.resource.data.lastFrom == 'user'
+        && request.resource.data.adminUnread == true
+        && request.resource.data.userUnread == false
+        && request.resource.data.lastAt == request.time
+        && request.resource.data.createdAt == request.time;
+      // المدير يبدأ المحادثة مع زبون لم يكتب له بعد (من زر «شات مع الزبون» في بطاقة الطلب)
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['name', 'identifier', 'lastMessage', 'lastAt', 'lastFrom', 'adminUnread', 'userUnread', 'createdAt'])
+        && request.resource.data.keys().hasAll(['name', 'identifier', 'lastMessage', 'lastAt', 'lastFrom', 'adminUnread', 'userUnread', 'createdAt'])
+        && validText(request.resource.data.name, 0, 60)
+        && validText(request.resource.data.identifier, 3, 120)
+        && validText(request.resource.data.lastMessage, 1, 200)
+        && request.resource.data.lastFrom == 'admin'
+        && request.resource.data.adminUnread == false
+        && request.resource.data.userUnread == true
+        && request.resource.data.lastAt == request.time
+        && request.resource.data.createdAt == request.time;
+      allow update: if request.auth != null && (
+        (request.auth.uid == uid && (
+          (chatChanged().hasOnly(['lastMessage', 'lastAt', 'lastFrom', 'adminUnread'])
+            && validText(request.resource.data.lastMessage, 1, 200)
+            && request.resource.data.lastFrom == 'user'
+            && request.resource.data.adminUnread == true
+            && request.resource.data.lastAt == request.time)
+          || (chatChanged().hasOnly(['userUnread']) && request.resource.data.userUnread == false)))
+        || (isAdmin() && (
+          (chatChanged().hasOnly(['lastMessage', 'lastAt', 'lastFrom', 'userUnread', 'adminUnread'])
+            && validText(request.resource.data.lastMessage, 1, 200)
+            && request.resource.data.lastFrom == 'admin'
+            && request.resource.data.userUnread == true
+            && request.resource.data.adminUnread == false
+            && request.resource.data.lastAt == request.time)
+          || (chatChanged().hasOnly(['adminUnread']) && request.resource.data.adminUnread == false))));
+      allow delete: if isAdmin();
+
+      // رسالة نصية: from + text + createdAt. رسالة صوتية: from + voice + dur + wave + createdAt (والصوت نفسه في audio/{mid})
+      match /messages/{mid} {
+        allow get, list: if request.auth != null && (request.auth.uid == uid || isAdmin());
+        allow create: if request.auth != null
+          && request.resource.data.createdAt == request.time
+          && ((request.auth.uid == uid && request.resource.data.from == 'user')
+              || (isAdmin() && request.resource.data.from == 'admin'))
+          && ((request.resource.data.keys().hasOnly(['from', 'text', 'createdAt'])
+               && validText(request.resource.data.text, 1, 1000))
+              || (request.resource.data.keys().hasOnly(['from', 'voice', 'dur', 'wave', 'createdAt'])
+                  && request.resource.data.keys().hasAll(['from', 'voice', 'dur', 'wave', 'createdAt'])
+                  && request.resource.data.voice == true
+                  && request.resource.data.dur is int && request.resource.data.dur >= 1 && request.resource.data.dur <= 65
+                  && validText(request.resource.data.wave, 1, 60))
+              || (request.auth.uid == uid && request.resource.data.from == 'user'
+                  && request.resource.data.keys().hasOnly(['from', 'loc', 'createdAt'])
+                  && request.resource.data.loc.keys().hasOnly(['lat', 'lng'])
+                  && request.resource.data.loc.lat is number && request.resource.data.loc.lat >= -90 && request.resource.data.loc.lat <= 90
+                  && request.resource.data.loc.lng is number && request.resource.data.loc.lng >= -180 && request.resource.data.loc.lng <= 180));
+        allow update: if false;
+        allow delete: if isAdmin();
+      }
+
+      // ملفات الصوت (base64). تُجلب بالمعرّف فقط ولا يمكن عرض قائمتها.
+      match /audio/{mid} {
+        allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
+        allow list: if false;
+        allow create: if request.auth != null && (request.auth.uid == uid || isAdmin())
+          && request.resource.data.keys().hasOnly(['data', 'createdAt'])
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.data is string
+          && request.resource.data.data.matches('^data:audio/.*')
+          && request.resource.data.data.size() > 100 && request.resource.data.data.size() <= 700000;
+        allow update: if false;
+        allow delete: if isAdmin();
+      }
+    }
+
+    // المكالمات الصوتية (WebRTC): مستند واحد لكل زبون calls/{uid}. الزبون أو المدير فقط.
+    // الصوت نفسه لا يمر هنا؛ هنا فقط إشارة الرنين وعرض/جواب الاتصال (SDP) ومرشّحات الشبكة.
+    function callParty(uid) { return request.auth != null && (request.auth.uid == uid || isAdmin()); }
+    function callStarter(uid, d) { return request.auth != null && ((d.from == 'user' && request.auth.uid == uid) || (d.from == 'admin' && isAdmin())); }
+    function sdpOk(x, kind) { return x.keys().hasOnly(['type', 'sdp']) && x.type == kind && validText(x.sdp, 10, 12000); }
+    function callOk(d) {
+      return d.keys().hasOnly(['callId', 'from', 'name', 'state', 'offer', 'answer', 'reason', 'endedBy', 'updatedAt'])
+        && d.keys().hasAll(['callId', 'from', 'state', 'updatedAt'])
+        && validText(d.callId, 8, 40)
+        && d.from in ['user', 'admin']
+        && d.state in ['ringing', 'active', 'ended']
+        && d.updatedAt == request.time
+        && (!('name' in d) || validText(d.name, 0, 80))
+        && (!('offer' in d) || sdpOk(d.offer, 'offer'))
+        && (!('answer' in d) || sdpOk(d.answer, 'answer'))
+        && (!('reason' in d) || d.reason in ['ended', 'declined', 'missed', 'failed'])
+        && (!('endedBy' in d) || d.endedBy in ['user', 'admin']);
+    }
+
+    match /calls/{uid} {
+      allow get: if callParty(uid);
+      allow list: if isAdmin();
+      // مكالمة جديدة (ترنّ): من الزبون لنفسه أو من المدير للزبون
+      allow create: if callParty(uid) && callOk(request.resource.data)
+        && request.resource.data.state == 'ringing' && 'offer' in request.resource.data
+        && callStarter(uid, request.resource.data);
+      allow update: if callParty(uid) && callOk(request.resource.data) && (
+        (request.resource.data.state == 'ringing' && 'offer' in request.resource.data && callStarter(uid, request.resource.data))
+        || (request.resource.data.callId == resource.data.callId && request.resource.data.state in ['active', 'ended']));
+      allow delete: if isAdmin();
+
+      match /ice/{id} {
+        allow get, list: if callParty(uid);
+        allow create: if callParty(uid)
+          && request.resource.data.keys().hasOnly(['callId', 'from', 'c', 'createdAt'])
+          && request.resource.data.keys().hasAll(['callId', 'from', 'c', 'createdAt'])
+          && validText(request.resource.data.callId, 8, 40)
+          && validText(request.resource.data.c, 2, 1500)
+          && callStarter(uid, request.resource.data)
+          && request.resource.data.createdAt == request.time;
+        allow update: if false;
+        allow delete: if callParty(uid);
+      }
+    }
+
+    match /orders/{id} {
+      // إرسال الطلب يتطلب زبوناً مسجّل الدخول
+      allow create: if request.auth != null && validOrder(request.resource.data);
+      // الزبون يتتبع طلبه بمعرّفه (عشوائي طويل لا يُخمَّن). قائمة الطلبات للموظفين فقط.
+      allow get: if true;
+      allow list: if isAdmin() || (isDriver() && resource.data.fulfillment == 'delivery'
+                     && resource.data.status in ['new', 'accepted', 'delivering', 'done']);
+      allow update: if (isAdmin()
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'paid'])
+                        && request.resource.data.get('paid', false) is bool
+                        && request.resource.data.status in ['new', 'accepted', 'delivering', 'done', 'cancelled'])
+                    || (isDriver() && driverStep())
+                    || customerReceiptFlag();
+      allow delete: if isAdmin();
+    }
+  }
+}

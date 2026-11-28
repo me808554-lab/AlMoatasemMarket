@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>أسواق المعتصم | حنينا - شارع السلطة</title>
+  <meta name="description" content="أسواق المعتصم في حنينا - شارع السلطة: سكاكر ومنظفات ومواد تموينية. توصيل داخل المنطقة المحيطة بـ25 قرشاً أو استلام من المحل. الدوام من 9 صباحاً حتى 12 ليلاً.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0a3fb5">
+
+  <!-- المشاركة على فيسبوك: بعد النشر شغّل tools/set-url.js لاستبدال __SITE_URL__ -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ar_AR">
+  <meta property="og:site_name" content="أسواق المعتصم">
+  <meta property="og:title" content="أسواق المعتصم | حنينا - شارع السلطة">
+  <meta property="og:description" content="سكاكر ومنظفات ومواد تموينية. توصيل داخل حنينا - شارع السلطة أو استلام من المحل.">
+  <meta property="og:url" content="__SITE_URL__/">
+  <meta property="og:image" content="__SITE_URL__/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@600;800&family=Tajawal:wght@400;500;700;800&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/call.css">
+  <script>
+    /* تفضيلات العرض المحفوظة تُطبّق قبل الرسم حتى لا تومض الصفحة */
+    try {
+      var p = JSON.parse(localStorage.getItem('dk.prefs.v1') || '{}');
+      if (p.large) document.documentElement.classList.add('text-large');
+      if (p.noMotion) document.documentElement.classList.add('no-motion');
+    } catch (e) { /* التخزين غير متاح */ }
+  </script>
+</head>
+<body class="shop">
+  <a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+
+  <header class="header">
+    <div class="wrap header__row">
+      <a class="brand" href="#/">
+        <img src="assets/icons/favicon.svg" alt="" width="42" height="42">
+        <span>أسواق المعتصم</span>
+      </a>
+      <nav class="topnav" aria-label="التنقل الرئيسي">
+        <a href="#/" data-nav="home">الرئيسية</a>
+        <a href="#/categories" data-nav="categories">الأقسام</a>
+        <a href="#/orders" data-nav="orders">طلباتي <b class="count" data-orders-count></b></a>
+        <a href="#/chat" data-nav="chat">شات مع الإدارة<i class="chatdot" data-chat-dot hidden></i></a>
+      </nav>
+      <a class="cartlink" href="#/cart" data-nav="cart">
+        <span class="ico" data-icon="basket"></span><span>السلة</span><b class="count" data-count></b>
+      </a>
+      <button type="button" class="menubtn" data-action="menu" aria-label="القائمة والإعدادات" aria-controls="drawer" aria-expanded="false"><span class="ico" data-icon="dots"></span></button>
+    </div>
+  </header>
+  <p class="demo-flag" id="demo-flag" hidden>وضع تجريبي: البيانات على هذا الجهاز فقط</p>
+  <p class="announce wrap" id="announce" hidden></p>
+  <div class="promo wrap" id="promo" role="note" hidden>
+    <span class="promo__icon" data-icon="scooter"></span>
+    <p class="promo__text"><strong>أول طلب توصيل لك مجاني!</strong><span>سجّل حسابك واطلب، وأجرة التوصيل علينا.</span></p>
+    <button type="button" class="promo__close" data-action="close-promo" aria-label="إخفاء الإعلان">×</button>
+  </div>
+
+  <main id="main" tabindex="-1">
+    <noscript><p class="empty wrap">يحتاج المتجر إلى تفعيل JavaScript في المتصفح.</p></noscript>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p class="footer__name">أسواق المعتصم</p>
+      <p>حنينا - شارع السلطة. الدوام <span data-hours>من 9 صباحاً حتى 12 ليلاً</span>.</p>
+      <div class="actions footer__links" data-contact></div>
+      <p class="footer__chat"><a class="btn btn--accent btn--lg" href="#/chat"><span class="ico" data-icon="chat"></span>شات مع الإدارة<i class="chatdot" data-chat-dot hidden></i></a></p>
+    </div>
+  </footer>
+
+  <a class="cartbar" id="cartbar" href="#/cart" hidden>
+    <span><b data-count></b> في السلة</span><strong data-bar-total></strong><span>اعرض السلة</span>
+  </a>
+
+  <nav class="tabbar" aria-label="التنقل السفلي">
+    <a href="#/" data-nav="home"><span class="ico" data-icon="home"></span>الرئيسية</a>
+    <a href="#/categories" data-nav="categories"><span class="ico" data-icon="grid"></span>الأقسام</a>
+    <a href="#/orders" data-nav="orders"><span class="ico" data-icon="list"></span>طلباتي<b class="count" data-orders-count></b></a>
+    <a href="#/cart" data-nav="cart"><span class="ico" data-icon="basket"></span>السلة</a>
+    <a href="#/chat" data-nav="chat" aria-label="شات مع الإدارة"><span class="ico" data-icon="chat"></span>الشات<i class="chatdot" data-chat-dot hidden></i></a>
+  </nav>
+
+  <dialog id="share-dialog" class="dialog" aria-labelledby="share-title">
+    <h2 id="share-title">شارك الدكان</h2>
+    <a class="btn btn--primary" data-facebook target="_blank" rel="noopener">مشاركة على فيسبوك</a>
+    <label for="share-url">رابط المتجر</label>
+    <input id="share-url" data-url readonly dir="ltr">
+    <div class="actions">
+      <button type="button" class="btn btn--accent" data-action="copy">انسخ الرابط</button>
+      <button type="button" class="btn btn--plain" data-action="close">إغلاق</button>
+    </div>
+  </dialog>
+
+  <div class="drawer-overlay" id="drawer-overlay" data-action="close-menu" hidden></div>
+  <aside class="drawer" id="drawer" aria-label="القائمة والإعدادات" aria-hidden="true">
+    <div class="drawer__head">
+      <div><h2>أسواق المعتصم</h2><p>القائمة والإعدادات</p></div>
+      <button type="button" class="drawer__close" data-action="close-menu" aria-label="إغلاق">×</button>
+    </div>
+    <div class="drawer__body">
+      <section class="drawer__sec" data-account hidden>
+        <h3>حسابي</h3>
+        <p class="muted" dir="auto" data-account-label></p>
+        <div class="drawer__links"><button type="button" data-action="signout">تسجيل الخروج</button></div>
+      </section>
+
+      <section class="drawer__sec">
+        <h3>الإعدادات</h3>
+        <label class="drawer__row"><span>خط أكبر<small>أسهل للقراءة</small></span><span class="switch"><input type="checkbox" data-pref="large"></span></label>
+        <label class="drawer__row"><span>تقليل الحركة<small>إيقاف التأثيرات</small></span><span class="switch"><input type="checkbox" data-pref="noMotion"></span></label>
+      </section>
+
+      <section class="drawer__sec">
+        <h3>معلومات عن الدكان</h3>
+        <ul class="drawer__info" data-shopinfo></ul>
+        <div class="drawer__links" data-contact></div>
+      </section>
+
+      <section class="drawer__sec">
+        <h3>المزيد</h3>
+        <div class="drawer__links">
+          <a href="#/chat">شات مع الإدارة<i class="chatdot" data-chat-dot hidden></i></a>
+          <a href="#/favorites">المفضلة <b class="count" data-fav-count></b></a>
+          <button type="button" data-action="share">شارك رابط الدكان</button>
+          <button type="button" data-action="install" id="install-btn" hidden>ثبّت التطبيق على هاتفك</button>
+        </div>
+        <p class="muted" id="install-hint" hidden></p>
+      </section>
+    </div>
+  </aside>
+
+  <section class="installsheet" id="install-sheet" role="dialog" aria-labelledby="install-title" hidden>
+    <img src="assets/icons/icon-192.png" alt="" width="56" height="56">
+    <div class="installsheet__text">
+      <strong id="install-title">ثبّت تطبيق أسواق المعتصم</strong>
+      <span data-install-note></span>
+    </div>
+    <div class="installsheet__actions">
+      <button type="button" class="btn btn--accent" data-install-yes>ثبّت التطبيق</button>
+      <button type="button" class="btn btn--plain" data-install-no>لاحقاً</button>
+    </div>
+  </section>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- الترتيب مهم -->
+  <script defer src="js/config.js"></script>
+  <script defer src="js/firebase-config.js"></script>
+  <script defer src="js/data/categories.js"></script>
+  <script defer src="js/data/demo-products.js"></script>
+  <script defer src="js/core/utils.js"></script>
+  <script defer src="js/core/hours.js"></script>
+  <script defer src="js/core/order.js"></script>
+  <script defer src="js/core/store-local.js"></script>
+  <script defer src="js/core/store-firebase.js"></script>
+  <script defer src="js/core/data-store.js"></script>
+  <script defer src="js/core/router.js"></script>
+  <script defer src="js/ui/icons.js"></script>
+  <script defer src="js/ui/common.js"></script>
+  <script defer src="js/ui/chat-ui.js"></script>
+  <script defer src="js/ui/call.js"></script>
+  <script defer src="js/ui/views.js"></script>
+  <script defer src="js/ui/share.js"></script>
+  <script defer src="js/shop/cart.js"></script>
+  <script defer src="js/shop/favorites.js"></script>
+  <script defer src="js/shop/requests.js"></script>
+  <script defer src="js/shop/history.js"></script>
+  <script defer src="js/shop/account.js"></script>
+  <script defer src="js/shop/chat.js"></script>
+  <script defer src="js/shop/receipt.js"></script>
+  <script defer src="js/ui/extras.js"></script>
+  <script defer src="js/shop/checkout.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>

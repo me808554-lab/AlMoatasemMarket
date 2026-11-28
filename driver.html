@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>التوصيل | أسواق المعتصم</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0a3fb5">
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest-driver.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@600;800&family=Tajawal:wght@400;500;700;800&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/staff.css">
+</head>
+<body class="staff">
+  <header class="header">
+    <div class="wrap header__row">
+      <span class="brand"><img src="assets/icons/favicon.svg" alt="" width="42" height="42"><span>التوصيل</span></span>
+      <button type="button" class="btn btn--ghost btn--sm" id="signout" hidden>خروج</button>
+    </div>
+  </header>
+  <p class="demo-flag" id="demo-flag" hidden>وضع تجريبي: البيانات على هذا الجهاز فقط، ودون كلمة مرور</p>
+  <main id="main" class="wrap page"><p class="loading">جارٍ الاتصال…</p></main>
+  <nav class="tabbar tabbar--staff" id="tabs" aria-label="أقسام اللوحة" hidden></nav>
+  <dialog id="editor" class="dialog"></dialog>
+  <section class="installsheet" id="install-sheet" data-snooze-key="dk.install.snooze.driver.v1" role="dialog" aria-labelledby="install-title" hidden>
+    <img src="assets/icons/icon-192.png" alt="" width="56" height="56">
+    <div class="installsheet__text">
+      <strong id="install-title">ثبّت تطبيق التوصيل</strong>
+      <span data-install-note></span>
+    </div>
+    <div class="installsheet__actions">
+      <button type="button" class="btn btn--accent" data-install-yes>ثبّت التطبيق</button>
+      <button type="button" class="btn btn--plain" data-install-no>لاحقاً</button>
+    </div>
+  </section>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script defer src="js/config.js"></script>
+  <script defer src="js/firebase-config.js"></script>
+  <script defer src="js/data/categories.js"></script>
+  <script defer src="js/data/demo-products.js"></script>
+  <script defer src="js/core/utils.js"></script>
+  <script defer src="js/core/hours.js"></script>
+  <script defer src="js/core/order.js"></script>
+  <script defer src="js/core/store-local.js"></script>
+  <script defer src="js/core/store-firebase.js"></script>
+  <script defer src="js/core/data-store.js"></script>
+  <script defer src="js/ui/icons.js"></script>
+  <script defer src="js/ui/common.js"></script>
+  <script defer src="js/ui/extras.js"></script>
+  <script defer src="js/staff/common.js"></script>
+  <script defer src="js/staff/alert.js"></script>
+  <script defer src="js/staff/install-offer.js"></script>
+  <script defer src="js/driver/driver.js"></script>
+</body>
+</html>
